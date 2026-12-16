@@ -1,21 +1,28 @@
+import json
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional
 
+import bm25s
 from tqdm import tqdm
 
 from .chunker import Chunker, PythonChunker, TextChunker
 from .models import Chunk
+from .tokenizer import STOPWORDS, tokenize
 
 
 class Indexer():
     """Read the corpus, chunk it and build the index"""
 
     def __init__(
-        self, raw_dir: str = "data/raw", max_chunk_size: int = 2000
+        self, raw_dir: str, processed_dir: str,
+        max_chunk_size: int = 2000, k1: float = 1.5, b: float = 0.75
     ) -> None:
-        """Store the corpus directory and the chunker of each extension"""
+        """Store the directories, the BM25 settings and the chunkers"""
         self.raw_dir = raw_dir
+        self.processed_dir = processed_dir
+        self.k1 = k1
+        self.b = b
         python_chunker = PythonChunker(max_chunk_size)
         text_chunker = TextChunker(max_chunk_size)
         self.chunkers: Dict[str, Chunker] = {
@@ -62,9 +69,26 @@ class Indexer():
 
     # ---------- Index ----------
 
-    def build_index(self) -> None:
-        """Build the index with the BM25 method"""
-        ...
+    def build_index(self, chunks: List[Chunk]) -> bm25s.BM25:
+        """Tokenize the chunks and build the BM25 index with bm25s"""
+        corpus_tokens = [
+            self._chunk_tokens(chunk)
+            for chunk in tqdm(chunks, desc="Tokenizing")
+        ]
+        index = bm25s.BM25(k1=self.k1, b=self.b, method="lucene")
+        index.index(corpus_tokens)
+        return index
 
-    def save_index(self) -> None:
-        """Save the index to the right path"""
+    def _chunk_tokens(self, chunk: Chunk) -> List[str]:
+        """Tokenize the text and the path of a chunk, without stopwords"""
+        path = Path(chunk.file_path).relative_to(self.raw_dir).as_posix()
+        tokens = tokenize(chunk.text) + tokenize(path)
+        return [token for token in tokens if token not in STOPWORDS]
+
+    def save_index(self, index: bm25s.BM25, chunks: List[Chunk]) -> None:
+        """Save the BM25 index and the chunks under processed_dir"""
+        directory = Path(self.processed_dir)
+        directory.mkdir(parents=True, exist_ok=True)
+        index.save(str(directory / "bm25"))
+        with open(directory / "chunks.json", "w", encoding="utf-8") as file:
+            json.dump([chunk.model_dump() for chunk in chunks], file)

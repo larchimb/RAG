@@ -8,8 +8,10 @@ dependencies = [
     "fire",
     "tqdm",
     "transformers",
-    "torch"
-    ]
+    "torch",
+    "bm25s>=0.3.17",
+    "numpy>=2.2.6",
+]
 
 [dependency-groups]
 dev = [

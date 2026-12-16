@@ -78,7 +78,7 @@ def test_python_cases() -> None:
 
 def test_corpus() -> None:
     """Check both chunkers on every file of the real corpus"""
-    indexer = Indexer()
+    indexer = Indexer("data/raw", "data/processed")
     files = indexer.load_files()
     start = time.perf_counter()
     totals = {"doc": 0, "code": 0}

@@ -10,6 +10,7 @@ HEADING_RE = re.compile(r"#{1,6}\s")
 LINE_BREAK_RE = re.compile(r"\n")
 SEPARATORS = ["\n\n", "\n", " "]
 MIN_CHUNK_SIZE = 100
+MAX_ALLOWED_CHUNK_SIZE = 2000
 
 Span = Tuple[int, int]
 ChunkType = Literal["doc", "code"]
@@ -22,8 +23,14 @@ class Chunker(ABC):
 
     def __init__(self, max_chunk_size: int = 2000) -> None:
         """Store the maximum chunk size"""
-        if max_chunk_size <= 0:
-            raise ValueError("max_chunk_size must be a positive integer")
+        is_integer = isinstance(max_chunk_size, int)
+        if isinstance(max_chunk_size, bool) or not is_integer:
+            raise ValueError("max_chunk_size must be an integer")
+        if not 1 <= max_chunk_size <= MAX_ALLOWED_CHUNK_SIZE:
+            raise ValueError(
+                f"max_chunk_size must be between 1 and "
+                f"{MAX_ALLOWED_CHUNK_SIZE}"
+            )
         self.max_chunk_size = max_chunk_size
 
     @abstractmethod

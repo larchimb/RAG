@@ -1,13 +1,27 @@
+from .pipeline import Pipeline
+
+
 class Cli():
     """The class to handle all the CLI commands (one method = one command)"""
 
     def index(self, max_chunk_size: int = 2000) -> None:
         """Ingest data/raw/ and build the index under data/processed/"""
-        print(f"[STUB] index: max_chunk_size={max_chunk_size}")
+        Pipeline().run_indexing(max_chunk_size)
 
     def search(self, query: str, k: int = 10) -> None:
         """Return the top-k sources for a single query"""
-        print(f"[STUB] search: query={query!r}, k={k}")
+        if not str(query).strip():
+            raise ValueError("The query is empty")
+        results = Pipeline().run_search(str(query), k)
+        print(f"Question: {results.question}")
+        if not results.retrieved_sources:
+            print("No relevant source found.")
+        for rank, source in enumerate(results.retrieved_sources, start=1):
+            print(
+                f"{rank}. {source.file_path} "
+                f"[{source.first_character_index}:"
+                f"{source.last_character_index}]"
+            )
 
     def search_dataset(
         self, dataset_path: str, save_directory: str, k: int = 10

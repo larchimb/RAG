@@ -8,7 +8,7 @@ class Cli():
         """Ingest data/raw/ and build the index under data/processed/"""
         Pipeline().run_indexing(max_chunk_size)
 
-    def search(self, query: str, k: int = 10) -> None:
+    def search(self, query: str = "", k: int = 10) -> None:
         """Return the top-k sources for a single query"""
         if not str(query).strip():
             raise ValueError("The query is empty")
@@ -27,10 +27,10 @@ class Cli():
         self, dataset_path: str, save_directory: str, k: int = 10
     ) -> None:
         """Run search over a dataset and save a StudentSearchResults JSON"""
-        print(
-            f"[STUB] search_dataset: dataset_path={dataset_path!r}, "
-            f"k={k}, save_directory={save_directory!r}"
+        output_path = Pipeline().run_search_dataset(
+            str(dataset_path), k, str(save_directory)
         )
+        print(f"Saved student_search_results to {output_path}")
 
     def answer(self, query: str, k: int = 10) -> None:
         """Answer a single query using the retrieved context"""
@@ -50,8 +50,12 @@ class Cli():
         self, student_search_results_path: str, dataset_path: str
     ) -> None:
         """Report recall@k of search results against a ground-truth dataset"""
-        print(
-            "[STUB] evaluate: student_search_results_path="
-            f"{student_search_results_path!r}, "
-            f"dataset_path={dataset_path!r}"
+        recalls = Pipeline().run_evaluate(
+            str(student_search_results_path), str(dataset_path)
         )
+        print("Evaluation Results")
+        print("=" * 40)
+        print(" ".join(
+            f"Recall@{level}: {recall:.3f}"
+            for level, recall in recalls.items()
+        ))

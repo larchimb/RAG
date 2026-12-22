@@ -9,6 +9,12 @@ from .models import Chunk, MinimalSource
 from .tokenizer import tokenize
 
 
+def check_k(k: int) -> None:
+    """Raise an error if k is not a positive integer"""
+    if isinstance(k, bool) or not isinstance(k, int) or k < 1:
+        raise ValueError("k must be a positive integer")
+
+
 class Retriever():
     """Find the top k result in the index"""
 
@@ -33,7 +39,9 @@ class Retriever():
         try:
             index = bm25s.BM25.load(str(bm25_dir))
             with open(chunks_path, encoding="utf-8") as file:
-                chunks = [Chunk(**chunk) for chunk in json.load(file)]
+                chunks = [
+                    Chunk.model_validate(chunk) for chunk in json.load(file)
+                ]
         except (OSError, ValueError, KeyError, TypeError) as error:
             raise ValueError(
                 f"The index in {self.processed_dir}/ is corrupted "
@@ -63,8 +71,7 @@ class Retriever():
 
     def get_top_k(self, query: str, k: int) -> List[MinimalSource]:
         """Return the k most relevant sources for the query"""
-        if isinstance(k, bool) or not isinstance(k, int) or k < 1:
-            raise ValueError("k must be a positive integer")
+        check_k(k)
         scores = self.search(query)
         sources: List[MinimalSource] = []
         for i in self.rank_results(scores, k):

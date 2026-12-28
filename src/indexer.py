@@ -16,7 +16,7 @@ class Indexer():
 
     def __init__(
         self, raw_dir: str, processed_dir: str,
-        max_chunk_size: int = 2000, k1: float = 1.5, b: float = 0.75
+        max_chunk_size: int = 2000, k1: float = 1.5, b: float = 0.5
     ) -> None:
         """Store the directories, the BM25 settings and the chunkers"""
         self.raw_dir = raw_dir
